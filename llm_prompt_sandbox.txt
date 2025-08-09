@@ -57,40 +57,40 @@ E.1) Macros estándar (&macro)
   - Limitación: escribir textos largos sólo con &kp es costoso.
 
 E.2) Nuevo behavior: typing de cadenas
-- Nombre: zmk,behavior-prompt-str (alias &pstr)
-- Función: teclear una cadena definida en DT (propiedad string) con soporte de caracteres comunes, espacios, \n y \t.
-- Archivo binding: app/dts/bindings/behaviors/zmk,behavior-prompt-str.yaml
-- Driver: app/src/behaviors/behavior_prompt_str.c
-- API: .binding_pressed escribe la cadena; sin estado complejo; tasa de repetición segura.
-- Uso en keymap: nodos parametrizados con text = "…" para bloques medianos/grandes.
+- Nombre: prommt,behavior-prompt-str (alias &pstr)
+- Función: teclear una cadena definida en DT (propiedad string) con soporte de caracteres comunes, espacios, \n y \t, y retardo opcional por carácter (`char-delay-us`).
+- Archivo binding: dts/bindings/behaviors/prommt,behavior-prompt-str.yaml
+- Driver: src/behaviors/behavior_prompt_str.c (en este módulo externo)
+- API: .binding_pressed recorre la cadena y la teclea; sin estado complejo; soporta `char-delay-us` si está configurado.
+- Uso en keymap: nodos parametrizados con `text = "…"`; ideal para bloques medianos/grandes.
 
 E.3) Nuevo behavior: bloques con variantes
-- Nombre: zmk,behavior-prompt-block (alias &pblk)
+- Nombre: prommt,behavior-prompt-block (alias &pblk)
 - Función: emitir bloques largos (p.ej., BASE, CODEGEN) tomando como parámetros: idioma (es/en), tono, longitud.
-- Binding: zmk,behavior-prompt-block.yaml con #binding-cells = <3> (lang, tone, length) o propiedades enumeradas.
-- Driver: behavior_prompt_block.c que selecciona una de varias plantillas embebidas (const char*) o compuestas por sub-bloques &pstr.
+- Binding: dts/bindings/behaviors/prommt,behavior-prompt-block.yaml con `#binding-cells = <3>` (lang, tone, length) y/o propiedades enumeradas (ej. `lang = "es"|"en"`).
+- Driver: src/behaviors/behavior_prompt_block.c que selecciona una de varias plantillas embebidas (`const char *`) o compuestas por sub-bloques `&pstr`.
 - Estado: ninguno; parametrización vía binding-cells.
 
 E.4) Nuevo behavior: contador para anidación
-- Nombre: zmk,behavior-prompt-counter (alias &pcnt)
+- Nombre: prommt,behavior-prompt-counter (alias &pcnt)
 - Función: mantener un contador por instancia (p.ej., para “Ejemplo N”).
-- Binding: zmk,behavior-prompt-counter.yaml; propiedades: prefix, suffix, start, step.
-- Driver: behavior_prompt_counter.c con data{int n;} y config{…}; en press: imprime prefix + n + suffix y luego n+=step.
+- Binding: dts/bindings/behaviors/prommt,behavior-prompt-counter.yaml; propiedades: `prefix`, `suffix`, `start`, `step`.
+- Driver: src/behaviors/behavior_prompt_counter.c con `data{int n;}` y `config{…}`; en press: imprime `prefix + n + suffix` y luego `n += step`.
 
 E.5) Ajustes de latencia
 - Añadir leve retardo entre caracteres largos si el host pierde teclas (configurable via DT).
-- Parámetros sugeridos: delay-us por carácter 200–500us si necesario.
+- Parámetro sugerido: `char-delay-us` por carácter 200–500us si es necesario.
 
 F) Estructura DT (ejemplos de nodos que luego colocaremos en keymap)
 - behaviors {
-    p_base_es: p_base_es { compatible = "zmk,behavior-prompt-str"; label = "P_BASE_ES"; text = "Objetivo:\n- \n\nContexto:\n- \n\nRestricciones y criterios:\n- \n\nFormato de salida deseado:\n- \n\nEnfoque esperado (breve):\n- \n\nAudiencia, tono e idioma:\n- \n\nLongitud:\n- "; };
-    p_codegen_es: p_codegen_es { compatible = "zmk,behavior-prompt-str"; label = "P_CODEGEN_ES"; text = "[CODEGEN] Objetivo: …"; };
-    p_review_es: p_review_es { compatible = "zmk,behavior-prompt-str"; label = "P_REVIEW_ES"; text = "[REVIEW] …"; };
-    p_json_schema: p_json_schema { compatible = "zmk,behavior-prompt-str"; label = "P_JSON_SCHEMA"; text = "{\n  \"type\": \"object\", …\n}"; };
-    p_head: p_head { compatible = "zmk,behavior-prompt-str"; label = "P_HEAD"; text = "### Título\n"; };
-    p_bullets: p_bullets { compatible = "zmk,behavior-prompt-str"; label = "P_BULLETS"; text = "- \n- \n- \n- \n- \n"; };
-    p_check: p_check { compatible = "zmk,behavior-prompt-str"; label = "P_CHECK"; text = "- [ ] \n- [ ] \n- [ ] \n"; };
-    p_ej_next: p_ej_next { compatible = "zmk,behavior-prompt-counter"; label = "P_EJ_NEXT"; prefix = "Ejemplo "; suffix = "\n"; start = <1>; step = <1>; };
+    p_base_es: p_base_es { compatible = "prommt,behavior-prompt-str"; label = "P_BASE_ES"; text = "Objetivo:\n- [•]\n\nContexto:\n- [•]\n\nRestricciones y criterios:\n- [•]\n\nFormato de salida deseado:\n- [•]\n\nEnfoque esperado (breve):\n- [•]\n\nAudiencia, tono e idioma:\n- [•]\n\nLongitud:\n- [•]\n"; };
+    p_codegen_es: p_codegen_es { compatible = "prommt,behavior-prompt-str"; label = "P_CODEGEN_ES"; text = "[CODEGEN] Objetivo: [•]\nContexto: [•]\nRestricciones: [•]\nEntradas/Salidas: [•]\nFormato: [•]\nPruebas: [•]\n"; };
+    p_review_es: p_review_es { compatible = "prommt,behavior-prompt-str"; label = "P_REVIEW_ES"; text = "[REVIEW] Criterios: corrección, claridad, complejidad, seguridad, rendimiento, estilo.\nHallazgos (Alta/Media/Baja):\n- [•]\n"; };
+    p_json_schema: p_json_schema { compatible = "prommt,behavior-prompt-str"; label = "P_JSON_SCHEMA"; text = "{\n  \"type\": \"object\",\n  \"required\": [\"status\", \"items\"],\n  \"properties\": {\n    \"status\": {\"type\": \"string\", \"enum\": [\"ok\", \"error\"]},\n    \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\n      \"id\": {\"type\": \"string\"},\n      \"score\": {\"type\": \"number\"}\n    }}}\n  }\n}\n"; };
+    p_head: p_head { compatible = "prommt,behavior-prompt-str"; label = "P_HEAD"; text = "### Título\n"; };
+    p_bullets: p_bullets { compatible = "prommt,behavior-prompt-str"; label = "P_BULLETS"; text = "- [•]\n- [•]\n- [•]\n- [•]\n- [•]\n"; };
+    p_check: p_check { compatible = "prommt,behavior-prompt-str"; label = "P_CHECK"; text = "- [ ] [•]\n- [ ] [•]\n- [ ] [•]\n"; };
+    p_ej_next: p_ej_next { compatible = "prommt,behavior-prompt-counter"; label = "P_EJ_NEXT"; prefix = "Ejemplo "; suffix = "\n"; start = <1>; step = <1>; };
   };
 
 G) Mapeo sugerido en la capa PROMPT (Sofle)
@@ -106,8 +106,8 @@ H) Interacción y ergonomía
 
 I) Pasos de implementación
 1) Crear behaviors personalizados:
-   - bindings: zmk,behavior-prompt-str.yaml, zmk,behavior-prompt-block.yaml, zmk,behavior-prompt-counter.yaml.
-   - drivers: behavior_prompt_str.c, behavior_prompt_block.c, behavior_prompt_counter.c.
+   - bindings: prommt,behavior-prompt-str.yaml, prommt,behavior-prompt-block.yaml, prommt,behavior-prompt-counter.yaml.
+   - drivers: behavior_prompt_str.c, behavior_prompt_block.c, behavior_prompt_counter.c (en este módulo).
    - CMakeLists.txt: añadir a target_sources.
 2) Definir nodos de behaviors en keymap con los textos finales (tomados de llm_prompt_structures.txt).
 3) Añadir nueva capa PROMPT en `sofle.keymap` con el mapeo propuesto.
@@ -123,4 +123,11 @@ K) Lista inicial para incluir (MVP)
 - Capa PROMPT con las teclas anteriores y toggles básicos (LANG_ES/EN como variantes por tap/hold).
 - Posterior: añadir más bloques (BUG, TEST, DOC, SUM, RESEARCH, COMPARE, ARCH, FEWSHOT, TOOLS) y variantes.
 
+L) Notas prácticas de implementación
+- Preferir propiedades DT para constantes largas (por ejemplo `text = "…"`) y `binding-cells` para seleccionar variantes pequeñas (idioma/tono/longitud).
+- Añadir `char-delay-us` si el host pierde teclas con bloques largos.
+- Reutilizar sub-bloques con `&pstr` para no duplicar plantillas en `&pblk` y ahorrar ROM.
+- Insertar marcadores `[•]` donde esperas editar tras insertar el bloque.
+
 Fin del sandbox.
+

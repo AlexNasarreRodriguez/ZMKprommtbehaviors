@@ -1,7 +1,7 @@
 name: zmk-behaviors-prommt
 build:
-  depends:
-    - zmk
+  # depends:
+  #   - zephyr  
   cmake: .
   kconfig: Kconfig
   settings:

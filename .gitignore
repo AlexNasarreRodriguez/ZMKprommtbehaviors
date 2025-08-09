@@ -16,6 +16,11 @@ CMakeCache.txt
 modules/
 .nrfconnect-logs/
 
+# PROMMT pseudo behavior example (do not track)
+dts/bindings/behaviors/prommt,behavior-pseudo-example.yaml
+src/behaviors/behavior_pseudo_example.c
+include/prommt/behavior_pseudo_example.h
+
 # Editors/OS
 .vscode/
 .idea/

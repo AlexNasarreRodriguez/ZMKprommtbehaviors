@@ -9,4 +9,12 @@ config ZMK_BEHAVIOR_PROMMT_SKELETON
       Registers the 'prommt_skeleton' behavior with compatible "prommt,behavior-skeleton".
       Use this as a template to create new behaviors.
 
+config ZMK_BEHAVIOR_PROMMT_PSEUDO_EXAMPLE
+    bool "Enable PROMMT pseudo example behavior"
+    default n
+    help
+      Registers the 'prommt_pseudo_example' behavior with compatible
+      "prommt,behavior-pseudo-example". Demonstrates one_param.yaml usage and
+      extensive comments for learning.
+
 endmenu

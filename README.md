@@ -13,7 +13,9 @@ Librería externa (módulo de Zephyr/ZMK) para implementar behaviors personaliza
 - `.gitignore`: ignora artefactos de build.
 - `LICENSE`: licencia del proyecto.
 
-Incluye un behavior de ejemplo: `prommt,behavior-skeleton` (sin parámetros), útil como plantilla.
+Incluye behaviors de ejemplo:
+- `prommt,behavior-skeleton` (sin parámetros), útil como plantilla mínima.
+- `prommt,behavior-pseudo-example` (1 parámetro) con comentarios extensos para aprender.
 
 ## Árbol del proyecto
 
@@ -130,6 +132,73 @@ keymap {
    - Registra la instancia con `BEHAVIOR_DT_INST_DEFINE` y `DT_INST_FOREACH_STATUS_OKAY`.
 3) Añade un flag en `Kconfig` (por ejemplo `CONFIG_ZMK_BEHAVIOR_PROMMT_<NOMBRE>`).
 4) En `CMakeLists.txt`, usa `target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_PROMMT_<NOMBRE> ...)` para añadir el `.c`.
+
+## ¿Qué es un archivo .h (header) en C?
+
+- Un `.h` declara la "interfaz" (funciones, tipos, constantes) para que otros `.c` puedan usarla con `#include`.
+- La lógica/implementación suele ir en el `.c` correspondiente.
+- ¿Necesitas un `.h` por behavior? No es obligatorio.
+  - Crea un `.h` si quieres exponer utilidades de tu behavior a otros archivos o módulos (ej. `include/prommt/behavior_pseudo_example.h`).
+  - Si el behavior solo se usa internamente y no expone API, puedes no crear `.h`.
+
+## Checklist rápido: cómo crear un behavior nuevo
+
+1) DTS Binding: `dts/bindings/behaviors/<vendor>,behavior-<nombre>.yaml`
+   - `compatible: "<vendor>,behavior-<nombre>"`
+   - `include: zero_param.yaml | one_param.yaml | two_param.yaml` según parámetros.
+2) Driver C: `src/behaviors/behavior_<nombre>.c`
+   - `#define DT_DRV_COMPAT <vendor>_behavior_<nombre>`
+   - Implementa `binding_pressed` y `binding_released`.
+   - Cierra con `BEHAVIOR_DT_INST_DEFINE` + `DT_INST_FOREACH_STATUS_OKAY(...)`.
+3) Kconfig: añade `config ZMK_BEHAVIOR_PROMMT_<NOMBRE>` (bool) en `Kconfig`.
+4) CMake: añade `target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_PROMMT_<NOMBRE> app PRIVATE src/behaviors/behavior_<nombre>.c)`.
+5) En tu repo de keymap/config:
+   - Activa el flag en `prj.conf` (por ejemplo `CONFIG_ZMK_BEHAVIOR_PROMMT_<NOMBRE>=y`).
+   - Define el nodo en `/behaviors` de tu overlay con el `compatible` correcto.
+   - Usa el alias (p. ej. `&<alias>`) en los `bindings` del keymap, pasando parámetros si el binding los define.
+
+## Ejemplo completo: pseudo behavior con 1 parámetro
+
+- Binding: `dts/bindings/behaviors/prommt,behavior-pseudo-example.yaml`
+  - `compatible = "prommt,behavior-pseudo-example"`
+  - `include: one_param.yaml` (expone `binding-cells = <param1>`) 
+
+- Driver: `src/behaviors/behavior_pseudo_example.c`
+  - Lee `binding->param1` en `binding_pressed/released` y hace `LOG_INF(...)`.
+  - Devuelve `ZMK_BEHAVIOR_OPAQUE` para consumir el evento.
+
+- Header opcional: `include/prommt/behavior_pseudo_example.h`
+  - Expone `prommt_pseudo_name()` como ejemplo de API.
+
+- Habilitar en tu keymap/config (`prj.conf`):
+```conf
+CONFIG_ZMK_BEHAVIOR_PROMMT_PSEUDO_EXAMPLE=y
+```
+
+- Declarar el nodo del behavior en tu overlay (por ejemplo `app.overlay`):
+```dts
+/ {
+    behaviors {
+        pseudo: prommt_pseudo_example {
+            compatible = "prommt,behavior-pseudo-example";
+            label = "PSEUDO"; // opcional
+        };
+    };
+};
+```
+
+- Usarlo en el keymap pasando 1 parámetro (por ejemplo `42`):
+```dts
+keymap {
+    compatible = "zmk,keymap";
+
+    default_layer {
+        bindings = <
+            &pseudo 42    // param1 = 42; verás logs en press/release
+        >;
+    };
+};
+```
 
 ## Licencia
 
