@@ -1,0 +1,126 @@
+Sandbox ZMK LLM Prompt Layer (plan de implementación)
+Autor: Tú
+Propósito: Definir un ecosistema coherente para redactar prompts ultra-eficientes únicamente con ZMK (sin software del SO), mediante un layer dedicado con macros, bloques, y comportamientos personalizados.
+
+A) Objetivo del ecosistema
+- Insertar estructuras completas (p.ej., /BASE, /CODEGEN) en uno o dos toques.
+- Ofrecer bloques modulares (títulos, secciones, listas, JSON schema) para construir prompts complejos rápidamente.
+- Facilitar anidación (subsecciones, ejemplos numerados) y variantes (ES/EN, tono, longitud) sólo con combinaciones ZMK.
+- Mantener independencia del SO: sólo teclas estándar HID (texto, saltos de línea, tabulaciones, modificadores), sin expansores externos.
+
+B) Principios de diseño
+- Consistencia: todas las plantillas siguen el estándar de llm_prompt_structures.txt.
+- Componibilidad: bloques pequeños + bloques grandes.
+- Bajos falsos positivos: textos explícitos, sin atajos de app específicos.
+- Ergonomía: capa dedicada “PROMPT” con zonas por función y home-row sin cargas cognitivas.
+- Evolutividad: bloques configurables en DT; nuevos bloques no requieren tocar el keymap entero.
+
+C) Capa dedicada: LLM_LAYER (PROMPT)
+- Activación: &mo PROMPT o &tog PROMPT.
+- Zonas del layout:
+  1) Secciones base: BASE, CODEGEN, REVIEW, BUG, TEST, DOC.
+  2) Datos/estricto: JSON-SCHEMA, DATA-EXTRACT, TOOLS.
+  3) Comunicación: SUM, TRANS, RESEARCH, COMPARE, ARCH, FEWSHOT.
+  4) Micro-bloques: HEAD, SUBHEAD, BULLETS, TODO, CHECKLIST, NOTE, CAUTION.
+  5) Variantes: ES/EN, tono (formal/técnico/didáctico), longitud (breve/medio/extendido).
+  6) Anidación: SUBSEC_OPEN, SUBSEC_CLOSE, EJEMPLO_NEXT (contador), INDENT/OUTDENT.
+
+D) Catálogo de funcionalidades (salida que escribe cada macro)
+- BASE: estructura base con secciones Objetivo/Contexto/Restricciones/Salida/Enfoque/Audiencia/Longitud.
+- CODEGEN: plantilla mínima con requisitos, interfaces, formato código + test breve.
+- REVIEW: lista de hallazgos (Alta/Media/Baja) + sugerencias.
+- BUG: repro, esperado vs. actual, hipótesis raíz, pruebas, fix tentativo.
+- TEST: suite mínima con casos críticos.
+- DOC: README/How-to con secciones canónicas.
+- DATA-EXTRACT: extracción a JSON con normalización/validación.
+- SUM: resumen ejecutivo con puntos clave/decisiones/acciones.
+- TRANS: traducción con tono y glosario.
+- RESEARCH: síntesis con referencias.
+- COMPARE: matriz comparativa + recomendación.
+- ARCH: propuesta con componentes, interfaces, trade-offs.
+- FEWSHOT: bloque de ejemplos Entrada/Salida + caso objetivo.
+- JSON-SCHEMA: bloque que impone salida JSON estricta.
+- TOOLS: enumera herramientas/permiso/límites/protocolo.
+- HEAD/SUBHEAD: encabezados estándar (### Título…), compatibles con Markdown.
+- BULLETS: lista de 5 bullets prehecha con espacios para completar.
+- CHECKLIST: lista con [ ] marcadores.
+- NOTE/CAUTION: bloques preetiquetados para resaltar puntos.
+- SUBSEC_OPEN/CLOSE: abre/cierra sub-bloques con indentación estandarizada.
+- EJEMPLO_NEXT: inserta “Ejemplo N” con contador por instancia; N++.
+- INDENT/OUTDENT: añade/retira 2 espacios al inicio de línea/selección (texto nuevo, sin depender del editor).
+
+E) Implementación en ZMK
+E.1) Macros estándar (&macro)
+- Para bloques cortos (HEAD, BULLETS, CHECKLIST, NOTE, CAUTION, JSON-SCHEMA minimal, INDENT/OUTDENT):
+  - Definir nodos &macro con secuencias de &kp que teclean el texto (incluyendo ENTER/TAB).
+  - Ventaja: sin C adicional, fácil de mantener.
+  - Limitación: escribir textos largos sólo con &kp es costoso.
+
+E.2) Nuevo behavior: typing de cadenas
+- Nombre: zmk,behavior-prompt-str (alias &pstr)
+- Función: teclear una cadena definida en DT (propiedad string) con soporte de caracteres comunes, espacios, \n y \t.
+- Archivo binding: app/dts/bindings/behaviors/zmk,behavior-prompt-str.yaml
+- Driver: app/src/behaviors/behavior_prompt_str.c
+- API: .binding_pressed escribe la cadena; sin estado complejo; tasa de repetición segura.
+- Uso en keymap: nodos parametrizados con text = "…" para bloques medianos/grandes.
+
+E.3) Nuevo behavior: bloques con variantes
+- Nombre: zmk,behavior-prompt-block (alias &pblk)
+- Función: emitir bloques largos (p.ej., BASE, CODEGEN) tomando como parámetros: idioma (es/en), tono, longitud.
+- Binding: zmk,behavior-prompt-block.yaml con #binding-cells = <3> (lang, tone, length) o propiedades enumeradas.
+- Driver: behavior_prompt_block.c que selecciona una de varias plantillas embebidas (const char*) o compuestas por sub-bloques &pstr.
+- Estado: ninguno; parametrización vía binding-cells.
+
+E.4) Nuevo behavior: contador para anidación
+- Nombre: zmk,behavior-prompt-counter (alias &pcnt)
+- Función: mantener un contador por instancia (p.ej., para “Ejemplo N”).
+- Binding: zmk,behavior-prompt-counter.yaml; propiedades: prefix, suffix, start, step.
+- Driver: behavior_prompt_counter.c con data{int n;} y config{…}; en press: imprime prefix + n + suffix y luego n+=step.
+
+E.5) Ajustes de latencia
+- Añadir leve retardo entre caracteres largos si el host pierde teclas (configurable via DT).
+- Parámetros sugeridos: delay-us por carácter 200–500us si necesario.
+
+F) Estructura DT (ejemplos de nodos que luego colocaremos en keymap)
+- behaviors {
+    p_base_es: p_base_es { compatible = "zmk,behavior-prompt-str"; label = "P_BASE_ES"; text = "Objetivo:\n- \n\nContexto:\n- \n\nRestricciones y criterios:\n- \n\nFormato de salida deseado:\n- \n\nEnfoque esperado (breve):\n- \n\nAudiencia, tono e idioma:\n- \n\nLongitud:\n- "; };
+    p_codegen_es: p_codegen_es { compatible = "zmk,behavior-prompt-str"; label = "P_CODEGEN_ES"; text = "[CODEGEN] Objetivo: …"; };
+    p_review_es: p_review_es { compatible = "zmk,behavior-prompt-str"; label = "P_REVIEW_ES"; text = "[REVIEW] …"; };
+    p_json_schema: p_json_schema { compatible = "zmk,behavior-prompt-str"; label = "P_JSON_SCHEMA"; text = "{\n  \"type\": \"object\", …\n}"; };
+    p_head: p_head { compatible = "zmk,behavior-prompt-str"; label = "P_HEAD"; text = "### Título\n"; };
+    p_bullets: p_bullets { compatible = "zmk,behavior-prompt-str"; label = "P_BULLETS"; text = "- \n- \n- \n- \n- \n"; };
+    p_check: p_check { compatible = "zmk,behavior-prompt-str"; label = "P_CHECK"; text = "- [ ] \n- [ ] \n- [ ] \n"; };
+    p_ej_next: p_ej_next { compatible = "zmk,behavior-prompt-counter"; label = "P_EJ_NEXT"; prefix = "Ejemplo "; suffix = "\n"; start = <1>; step = <1>; };
+  };
+
+G) Mapeo sugerido en la capa PROMPT (Sofle)
+- Fila superior: [BASE] [CODEGEN] [REVIEW] [BUG] [TEST] [DOC] | [SUM] [RESEARCH] [COMPARE] [ARCH] [FEWSHOT] [TOOLS]
+- Fila home: [HEAD] [SUBHEAD] [BULLETS] [CHECK] [JSON-SCHEMA] [DATA-EXTRACT] | [TRANS] [P_JSON_STRICT] [NOTE] [CAUTION] [EJ_NEXT] [SUBSEC_OPEN]
+- Fila tercera: [INDENT] [OUTDENT] [SUBSEC_CLOSE] [P_BASE_EN] [P_CODEGEN_EN] [P_REVIEW_EN] | [TONE_FORMAL] [TONE_DIDACTIC] [LEN_BRIEF] [LEN_EXT] [LANG_ES] [LANG_EN]
+- Pulgares: [TOG PROMPT] [SPC] [BKSP] | [ENTER] [ESC] [TOG PROMPT]
+
+H) Interacción y ergonomía
+- Tap = bloque ES; Hold = variante EN (o viceversa) usando hold-tap personalizado (&hm_p).
+- Combos para insertar bloques “grandes” con ambas manos (evitar pulsaciones accidentales).
+- Sticky mods para facilitar mayúsculas/ símbolos cuando haga falta.
+
+I) Pasos de implementación
+1) Crear behaviors personalizados:
+   - bindings: zmk,behavior-prompt-str.yaml, zmk,behavior-prompt-block.yaml, zmk,behavior-prompt-counter.yaml.
+   - drivers: behavior_prompt_str.c, behavior_prompt_block.c, behavior_prompt_counter.c.
+   - CMakeLists.txt: añadir a target_sources.
+2) Definir nodos de behaviors en keymap con los textos finales (tomados de llm_prompt_structures.txt).
+3) Añadir nueva capa PROMPT en `sofle.keymap` con el mapeo propuesto.
+4) Probar escritura de bloques largos; ajustar delay entre caracteres si el host pierde eventos.
+5) Iterar: añadir variantes de idioma/tono/longitud como parámetros o nodos separados.
+
+J) Límites conocidos
+- Sin integración con el SO, no podemos “envolver selección” ni navegar placeholders automáticamente. Se sugiere insertar marcadores como «[•]» y luego moverse manualmente.
+- Bloques muy largos crecen el binario; usar &pblk con sub-bloques compartidos para ahorrar espacio.
+
+K) Lista inicial para incluir (MVP)
+- &pstr: P_BASE_ES, P_CODEGEN_ES, P_REVIEW_ES, P_JSON_SCHEMA, P_HEAD, P_BULLETS, P_CHECK, P_EJ_NEXT.
+- Capa PROMPT con las teclas anteriores y toggles básicos (LANG_ES/EN como variantes por tap/hold).
+- Posterior: añadir más bloques (BUG, TEST, DOC, SUM, RESEARCH, COMPARE, ARCH, FEWSHOT, TOOLS) y variantes.
+
+Fin del sandbox.

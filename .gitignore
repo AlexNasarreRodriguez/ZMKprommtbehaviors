@@ -1,0 +1,23 @@
+# Build artifacts
+build/
+build-*/
+.cmake/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj
+*.map
+*.elf
+*.hex
+*.bin
+
+# Zephyr / west
+.zephyr/
+modules/
+.nrfconnect-logs/
+
+# Editors/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

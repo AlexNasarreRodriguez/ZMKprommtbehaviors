@@ -1,0 +1,10 @@
+# Copyright (c) 2025
+# SPDX-License-Identifier: MIT
+
+title: PROMMT Skeleton Behavior
+
+description: Example behavior skeleton for ZMK external module
+
+compatible: "prommt,behavior-skeleton"
+
+include: zero_param.yaml

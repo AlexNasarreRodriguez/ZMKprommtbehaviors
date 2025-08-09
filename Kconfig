@@ -1,0 +1,12 @@
+# Kconfig for PROMMT behaviors module
+
+menu "PROMMT Behaviors"
+
+config ZMK_BEHAVIOR_PROMMT_SKELETON
+    bool "Enable PROMMT skeleton behavior"
+    default n
+    help
+      Registers the 'prommt_skeleton' behavior with compatible "prommt,behavior-skeleton".
+      Use this as a template to create new behaviors.
+
+endmenu

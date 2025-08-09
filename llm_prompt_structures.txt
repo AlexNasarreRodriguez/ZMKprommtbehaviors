@@ -1,0 +1,173 @@
+Plantillas universales para prompts (LLM)
+Autor: Tú
+Propósito: Servir de referencia para crear macros de teclado que generen prompts claros, compactos y eficaces para cualquier LLM.
+
+1) Principios generales
+- Intención clara: di exactamente qué necesitas (objetivo final y restricciones).
+- Contexto suficiente: incluye datos, entorno, versiones, limitaciones relevantes.
+- Formato de salida: especifica tipo (texto, JSON, tabla Markdown, código), esquema y validaciones.
+- Alcance y criterios de calidad: define qué incluye/excluye y cómo evaluar la respuesta.
+- Pasos o enfoque: si es útil, pide un enfoque breve (no chain-of-thought detallado; solo un resumen ejecutivo).
+- Audiencia y tono: quién leerá el resultado y el tono deseado.
+- Idioma: especifica idioma de la respuesta.
+- Longitud: mínima/máxima o “lo más breve posible sin perder claridad”.
+- Seguridad/privacidad: no incluir datos sensibles; redactar o anonimizar si aplica.
+- Herramientas/recursos: si el LLM puede usar herramientas/APIs, indícalas y los límites.
+
+2) Estructura base universal (macro: /BASE)
+Objetivo:
+- [Describe el resultado que quieres obtener].
+
+Contexto:
+- [Información relevante del problema/entorno].
+- [Datos de entrada/ejemplos si aplica].
+
+Restricciones y criterios:
+- [Tecnologías/estándares], [versiones], [rendimiento/memoria/tiempo], [compatibilidad].
+- Calidad: [criterios de aceptación], [no hacer X], [considerar Y].
+
+Formato de salida deseado:
+- Tipo: [Texto plano | Lista | Tabla Markdown | JSON | YAML | Código <lenguaje>].
+- Esquema (si JSON/YAML): [campos obligatorios/opcionales; tipos].
+
+Enfoque esperado (breve):
+- [1-3 bullets con el enfoque; no des chain-of-thought completo].
+
+Audiencia, tono e idioma:
+- Audiencia: [perfil]
+- Tono: [formal | técnico | didáctico | conciso]
+- Idioma: [es/en/...]
+
+Longitud:
+- [p. ej., máx. 10 bullets | ~150 palabras | sólo lo esencial].
+
+3) Plantillas por tipo de tarea
+3.1) Generación de código (macro: /CODEGEN)
+Objetivo: [función/script/módulo] que haga [X] en [lenguaje] para [entorno].
+Contexto: [framework, versión, dependencias, plataforma].
+Restricciones: [estilo, complejidad, rendimiento, seguridad].
+Entradas/Salidas: [interfaces claras].
+Formato de salida: bloque de código válido, sin comentarios innecesarios, con imports.
+Pruebas: incluir ejemplo mínimo de uso o test breve.
+
+3.2) Refactorización (macro: /REFACTOR)
+Objetivo: refactorizar para [legibilidad | rendimiento | modularidad | testabilidad].
+Contexto: [fragmento de código, tech stack].
+Restricciones: no cambiar API pública; mantener comportamiento; añadir comentarios donde aporte.
+Formato: diff lógico o nuevo bloque de código completo + notas de cambio.
+
+3.3) Revisión de código (macro: /REVIEW)
+Objetivo: feedback conciso y accionable.
+Criterios: corrección, claridad, complejidad, seguridad, rendimiento, estilo.
+Formato: lista de hallazgos con severidad (Alta/Media/Baja) + sugerencia concreta.
+
+3.4) Depuración/bug report (macro: /BUG)
+Contexto: pasos para reproducir, entorno (OS, versión), logs/errores.
+Comportamiento esperado vs. actual.
+Hipótesis raíz probable (breve) + pruebas sugeridas.
+Formato: reporte estructurado + patch/propuesta si es obvio.
+
+3.5) Pruebas (macro: /TEST)
+Objetivo: casos de prueba para [unidad | integración | e2e].
+Cobertura mínima: [módulos/rutas críticas].
+Formato: lista de casos + framework específico + datos de ejemplo.
+
+3.6) Documentación (macro: /DOC)
+Objetivo: redactar/actualizar docs para [módulo/feature].
+Audiencia: [devs/usuarios finales].
+Formato: README/How-to/FAQ con secciones: Resumen, Instalación, Uso, Ejemplos, Problemas comunes.
+
+3.7) Extracción/transformación de datos (macro: /DATA-EXTRACT)
+Objetivo: extraer campos [A,B,C] de [texto/HTML/JSON].
+Formato de salida: JSON con esquema fijo.
+Reglas: normalizar fechas, validar tipos, manejar faltantes.
+
+3.8) Resumen (macro: /SUM)
+Objetivo: resumen de [texto/transcripción/código].
+Enfoque: puntos clave, decisiones, riesgos, acciones.
+Longitud: [n palabras/bullets].
+
+3.9) Traducción/adaptación (macro: /TRANS)
+Objetivo: traducir a [idioma] con tono [X], manteniendo terminología técnica.
+Formato: texto traducido; glosario si hay ambigüedad.
+
+3.10) Investigación/Análisis (macro: /RESEARCH)
+Pregunta: [tema concreto].
+Criterios: fuentes confiables, sesgos, limitaciones.
+Salida: síntesis con referencias (enlaces) y recomendaciones.
+
+3.11) Comparación/Decisión (macro: /COMPARE)
+Alternativas: [A vs B vs C].
+Criterios: [coste, rendimiento, soporte, riesgo].
+Salida: tabla comparativa + recomendación justificada.
+
+3.12) Diseño/Arquitectura (macro: /ARCH)
+Objetivo: propuesta de arquitectura/diagramas para [sistema].
+Requisitos: funcionales y no funcionales.
+Salida: componentes, interfaces, trade-offs, riesgos y mitigaciones.
+
+4) Few-shot (ejemplos) (macro: /FEWSHOT)
+Instrucción: [tarea].
+Ejemplo 1
+Entrada: [input realista]
+Salida correcta: [respuesta ejemplo]
+Ejemplo 2
+Entrada: [...]
+Salida correcta: [...]
+Ahora, resuelve este caso:
+Entrada objetivo: [tu input]
+Formato de salida: [especificado]
+
+5) Especificación de salida JSON (macro: /JSON-SCHEMA)
+Objetivo: [qué representar].
+Salida estricta JSON con este esquema:
+{
+  "type": "object",
+  "required": ["status", "items"],
+  "properties": {
+    "status": {"type": "string", "enum": ["ok", "error"]},
+    "items": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "score": {"type": "number"}}}}
+  }
+}
+Reglas: no incluir comentarios ni texto fuera del JSON.
+
+6) Pedidos con herramientas (macro: /TOOLS)
+Herramientas disponibles: [listar]
+Permisos/límites: [time, requests, claves].
+Protocolo: cuándo usar cada herramienta; qué devolver si falla.
+
+7) Estilo, seguridad y buenas prácticas
+- Brevedad consciente: sólo lo necesario para cumplir.
+- Evitar chain-of-thought detallado: pedir “razonamiento breve/justificación” si hace falta.
+- Declarar supuestos cuando falte info y pedir aclaraciones.
+- Señalar límites (certeza, posibles errores) si la respuesta lo amerita.
+- Neutralidad y no alucinaciones: citar fuentes o marcar como opinión.
+
+8) Sugerencia de mapeo de macros (nombres -> plantilla)
+- /BASE -> Estructura base universal.
+- /CODEGEN -> Generación de código mínima viable con pruebas.
+- /REFACTOR -> Refactor con objetivos y límites claros.
+- /REVIEW -> Revisión con severidades y soluciones.
+- /BUG -> Reporte de bug + hipótesis + fix si claro.
+- /TEST -> Suite de casos clave.
+- /DOC -> README/How-to.
+- /DATA-EXTRACT -> Extracción a JSON con esquema.
+- /SUM -> Resumen ejecutivo.
+- /TRANS -> Traducción con tono y glosario.
+- /RESEARCH -> Síntesis con referencias.
+- /COMPARE -> Matriz comparativa + recomendación.
+- /ARCH -> Diseño/diagramas y trade-offs.
+- /FEWSHOT -> Ejemplos guiados.
+- /JSON-SCHEMA -> Respuesta estricta JSON.
+- /TOOLS -> Indicaciones de herramientas.
+
+9) Ejemplo rápido (macro: /BASE aplicado)
+Objetivo: Generar un script Python que convierta CSV a JSON, manteniendo memoria baja.
+Contexto: Python 3.11, archivos grandes (>1GB), máquina con 8GB RAM, Windows.
+Restricciones: streaming/iterador; validar tipos; errores manejados.
+Formato de salida: bloque de código Python listo para ejecutar + ejemplo de uso.
+Enfoque: breve; sin chain-of-thought, sólo pasos clave.
+Audiencia/tono/idioma: dev backend; técnico; español.
+Longitud: máx. 200 palabras además del código.
+
+Fin del documento.
