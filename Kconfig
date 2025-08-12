@@ -17,4 +17,12 @@ config ZMK_BEHAVIOR_PROMMT_PSEUDO_EXAMPLE
       "prommt,behavior-pseudo-example". Demonstrates one_param.yaml usage and
       extensive comments for learning.
 
+config ZMK_BEHAVIOR_PROMMT_NESTING
+    bool "Enable PROMMT nesting behavior"
+    default n
+    help
+      Builds the 'prommt_nesting' behavior driver with compatible
+      "prommt,behavior-nesting". Provides generic nesting level logic
+      (OPEN/SIBLING/CLOSE/RESET) with robust clamping.
+
 endmenu

@@ -1,0 +1,124 @@
+Especificación: behaviors para estructuras anidadas (indentación)
+Autor: Tú
+Propósito: Gestionar niveles de anidación (listas/árboles) desde el teclado ZMK, con 3-4 teclas que suben, mantienen o bajan el nivel y escriben el texto con la indentación adecuada.
+
+1) Idea general
+- Mantener un "nivel" entero L >= 0 en el firmware (estado por instancia del behavior).
+- Acciones principales:
+  - OPEN: salto de línea + aumentar nivel (L := L+1) + escribir indentación de L + prefijo opcional (bullet).
+  - SIBLING: salto de línea + mantener nivel (L) + escribir indentación de L + prefijo opcional.
+  - CLOSE: si L > 0, reducir nivel (L := L-1) + salto de línea + escribir indentación de L + prefijo opcional.
+  - RESET (opcional): L := 0.
+- Objetivo: crear rápidamente árboles/lists anidadas (Markdown, pseudo-árboles, JSON-like) sin depender del editor.
+
+2) Diseño del behavior (propuesto)
+- Nombre: prommt,behavior-nesting (alias &pnest)
+- Acción por invocación: indicada por binding-cells (1 celda): <action>
+  - Enumeración action: 0=OPEN, 1=SIBLING, 2=CLOSE, 3=RESET (opcional)
+- Estado (struct data):
+  - int level;                 // nivel actual (>=0)
+- Config (struct config) vía DT:
+  - string indent-unit = "  "  // unidad de indentación, por defecto 2 espacios
+  - int indent-repeat = <1>     // multiplicador de indent-unit por nivel (normalmente 1)
+  - string bullet = "- "       // prefijo opcional ("- ", "* ", "" para nada, "1. ")
+  - bool newline-before = true  // si la acción inserta salto de línea antes de la indentación
+  - bool newline-after = false  // si agrega salto de línea al final (usualmente false)
+  - int char-delay-us = <0>     // retardo opcional entre caracteres (0 para sin retardo)
+  - int max-level = <8>         // tope de nivel (para evitar crecer indefinidamente)
+- Comportamiento (binding_pressed):
+  - Según action, actualizar level con clamp [0, max-level].
+  - Si newline-before: enviar ENTER.
+  - Emitir indentación: repetir (indent-unit * indent-repeat) level veces.
+  - Emitir bullet si no vacío.
+  - Si newline-after: enviar ENTER.
+- Repetición/hold: tratar como tap (sin autorepeat) para evitar spam.
+
+3) Flujo de teclas sugerido (3 o 4 teclas)
+- Tecla 1: &pnest OPEN     // nueva línea + sube un nivel y escribe indentación+bullet
+- Tecla 2: &pnest SIBLING  // nueva línea al mismo nivel y escribe indentación+bullet
+- Tecla 3: &pnest CLOSE    // baja un nivel, nueva línea e indentación+bullet
+- Tecla 4 (opcional): &pnest RESET // nivel = 0
+
+4) Variantes prácticas
+- Modo Markdown: bullet = "- ", indent-unit = "  ".
+- Modo numerado: bullet = "1. " (nota: no auto-numera; ver sección 7 para contador).- Modo árbol ASCII: bullet = "└─ ", indent-unit = "│  ".
+- Modo código con llaves: usar bullets vacíos y añadir behaviors auxiliares para "{" y "}" (ver sección 6).
+
+5) Ejemplos Devicetree (DT)
+/ {
+  behaviors {
+    pnest: pnest {
+      compatible = "prommt,behavior-nesting";
+      label = "P_NEST";
+      indent-unit = "  ";           // 2 espacios
+      indent-repeat = <1>;
+      bullet = "- ";
+      newline-before = <1>;
+      newline-after = <0>;
+      char-delay-us = <0>;
+      max-level = <8>;
+      #binding-cells = <1>;          // action
+    };
+  };
+};
+
+// Uso en keymap (ejemplo):
+// &pnest OPEN, &pnest SIBLING, &pnest CLOSE, &pnest RESET
+
+6) Integración con código/llaves (opcional)
+- Para lenguajes con llaves, puedes combinar &pnest con pequeñas macros:
+  - &kp LBRACKET / RBRACKET o &macro "{\n" y "}\n".
+  - Patrón típico:
+    - Tecla “Open-Block”: escribe "{" + ENTER; luego &pnest OPEN para entrar al bloque con indentación.
+    - Tecla “Close-Block”: &pnest CLOSE; opcionalmente escribir "}" tras la indentación.
+- Consejo: mantén bullets vacíos (bullet = "") en modo código.
+
+7) Sinergia con contador (&pcnt)
+- Para listados numerados, combina con prommt,behavior-prompt-counter (&pcnt):
+  - Configura prefix = ""; suffix = ". "; start=1; step=1.
+  - Mapea SIBLING para teclear: indentación + salida de &pcnt (Ej.: "1. ", "2. ", ...).
+  - Nota: hoy no hay "composición" automática de behaviors en una misma tecla; puedes mapear teclas adyacentes o usar macros que llamen a ambos en secuencia si tu keymap lo permite.
+
+8) Ergonomía de capa PROMPT (sugerencia)
+- Fila: [OPEN] [SIBLING] [CLOSE] [RESET]
+- Hold-Tap: Tap=acción; Hold=cambia bullet (p.ej., "- " ↔ "* ") mediante variantes en DT.
+- Combos: CLOSE en combo con BACKSPACE para borrar bullet anterior si te equivocas (macro simple de backspaces).
+
+9) Implementación C (resumen)
+- binding: dts/bindings/behaviors/prommt,behavior-nesting.yaml
+  - props definidas en 2): indent-unit (string), indent-repeat (int), bullet (string), newline-before (bool/int), newline-after (bool/int), char-delay-us (int), max-level (int)
+  - #binding-cells = <1> (action)
+- driver: src/behaviors/behavior_nesting.c
+  - struct nesting_config { const char *indent_unit; int indent_repeat; const char *bullet; bool nl_before; bool nl_after; int delay_us; int max_level; };
+  - struct nesting_data { int level; };
+  - binding_pressed():
+    - leer parámetro action
+    - actualizar level con clamp
+    - si nl_before: &kp ENTER
+    - emitir indentación: repetir indent_unit * indent_repeat, level veces
+    - emitir bullet (si no vacío)
+    - si nl_after: &kp ENTER
+- Kconfig/CMake: flags y target_sources condicionales.
+
+10) Utilidad para prompts LLM (evaluación honesta)
+- Cuándo ayuda:
+  - Listas estructuradas (requisitos, criterios, acciones), outlines, pasos numerados.
+  - Árboles de decisiones o secciones/subsecciones en Markdown.
+  - Mantener consistencia visual y ritmo durante la redacción.
+- Riesgos de "liar" a la IA:
+  - Sobre-anidar (>3 niveles) puede añadir ruido. Mantén profundidad baja.
+  - Bullets sin títulos claros: usa encabezados/etiquetas explícitas.
+- Recomendación: úsalo para dar forma rápida a la estructura (niveles 0–2) y prioriza claridad en títulos/etiquetas. Para JSON estricto, prefiere behaviors que impriman plantillas completas (&pstr/&pblk) y edita los [•].
+
+11) Extensiones creativas (simples)
+- Toggle bullet rápido: definir dos nodos &pnest con bullets distintos y asignarlos a Hold-Tap en la misma tecla.
+- Modo "tabular": indent-unit="\t" para editores que prefieren TABs.
+- Modo "sección": bullet="### ", indent-unit="  ", útil para subencabezados en Markdown.
+- Límite de nivel visible: cuando L==max-level, añadir (opcional) un sufijo " [max]" una sola vez (costo: más lógica de impresión).
+
+12) Límites conocidos
+- Sólo emite teclas HID; no puede mover el cursor arbitrariamente ni editar líneas previas.
+- Numeración automática real requeriría estado adicional o coordinación con &pcnt y/o macros.
+- Indentaciones muy profundas pueden fallar si el host pierde eventos: usar char-delay-us si fuese necesario.
+
+Fin de la especificación.

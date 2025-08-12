@@ -12,3 +12,4 @@ zephyr_include_directories(include)
 # Add behavior sources conditionally
 target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_PROMMT_SKELETON app PRIVATE src/behaviors/behavior_skeleton.c)
 target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_PROMMT_PSEUDO_EXAMPLE app PRIVATE src/behaviors/behavior_pseudo_example.c)
+target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_PROMMT_NESTING app PRIVATE src/behaviors/behavior_nesting.c)

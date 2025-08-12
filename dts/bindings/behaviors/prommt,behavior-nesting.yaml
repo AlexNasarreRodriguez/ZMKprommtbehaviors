@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: MIT
+# PROMMT Nesting Behavior binding
+
+title: PROMMT Nesting Behavior
+
+description: Generic nesting behavior core to manage hierarchical indentation/bullets
+
+compatible: "prommt,behavior-nesting"
+
+include: one_param.yaml  # one binding cell: action (e.g., OPEN/SIBLING/CLOSE/RESET)
+
+properties:
+  indent-unit:
+    type: string
+    required: false
+    default: "  "
+    description: String used as one indentation unit (e.g., two spaces, tab, or tree connector)
+
+  indent-repeat:
+    type: int
+    required: false
+    default: 1
+    description: How many times to repeat indent-unit per level
+
+  bullet:
+    type: string
+    required: false
+    default: "- "
+    description: Default bullet/prefix emitted after indentation (empty for none)
+
+  bullet-open:
+    type: string
+    required: false
+    description: Optional bullet override for OPEN action
+
+  bullet-sibling:
+    type: string
+    required: false
+    description: Optional bullet override for SIBLING action
+
+  bullet-close:
+    type: string
+    required: false
+    description: Optional bullet override for CLOSE action
+
+  pre-open:
+    type: string
+    required: false
+    description: Optional string to emit before indentation for OPEN action
+
+  pre-sibling:
+    type: string
+    required: false
+    description: Optional string to emit before indentation for SIBLING action
+
+  pre-close:
+    type: string
+    required: false
+    description: Optional string to emit before indentation for CLOSE action
+
+  post-open:
+    type: string
+    required: false
+    description: Optional string to emit after bullet for OPEN action
+
+  post-sibling:
+    type: string
+    required: false
+    description: Optional string to emit after bullet for SIBLING action
+
+  post-close:
+    type: string
+    required: false
+    description: Optional string to emit after bullet for CLOSE action
+
+  newline-before:
+    type: boolean
+    required: false
+    default: true
+    description: Emit newline before indentation/bullet
+
+  newline-after:
+    type: boolean
+    required: false
+    default: false
+    description: Emit newline after bullet
+
+  char-delay-us:
+    type: int
+    required: false
+    default: 0
+    description: Optional inter-character delay in microseconds (0 disables)
+
+  max-level:
+    type: int
+    required: false
+    default: 8
+    description: Maximum nesting level (will clamp)
+
+  update-order:
+    type: string
+    required: false
+    enum:
+      - before
+      - after
+    default: after
+    description: Whether OPEN updates level before or after computing indentation
